@@ -245,7 +245,7 @@ export async function approvePayout(formData) {
       });
 
       // Create a transaction record for the deduction
-      await tx.creditTransaction.create({
+      await tx.credittransaction.create({
         data: {
           userId: payout.doctorId,
           amount: -payout.credits,

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -15,11 +15,24 @@ export async function setUserRole(formData) {
   }
 
   // Find user in our database
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
+  const clerkUser = await currentUser();
 
-  if (!user) throw new Error("User not found in database");
+let user = await db.user.findUnique({
+  where: { clerkUserId: userId },
+});
+
+// Create user if not exists
+if (!user) {
+  user = await db.user.create({
+    data: {
+      clerkUserId: userId,
+      email: clerkUser.emailAddresses[0]?.emailAddress || "",
+      name: `${clerkUser.firstName || ""} ${clerkUser.lastName || ""}`,
+      imageUrl: clerkUser.imageUrl || "",
+      updatedAt: new Date(),
+    },
+  });
+}
 
   const role = formData.get("role");
 

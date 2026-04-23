@@ -123,7 +123,6 @@ export async function getDoctorAvailability() {
 /**
  * Get doctor's upcoming appointments
  */
-
 export async function getDoctorAppointments() {
   const { userId } = await auth();
 
@@ -151,7 +150,14 @@ export async function getDoctorAppointments() {
         },
       },
       include: {
-        patient: true,
+        patient: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            imageUrl: true,
+          },
+        },
       },
       orderBy: {
         startTime: "asc",
@@ -160,7 +166,8 @@ export async function getDoctorAppointments() {
 
     return { appointments };
   } catch (error) {
-    throw new Error("Failed to fetch appointments " + error.message);
+    console.error("Doctor appointments error:", error);
+    throw new Error("Failed to fetch appointments: " + error.message);
   }
 }
 

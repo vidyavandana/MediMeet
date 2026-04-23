@@ -6,8 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Pricing from "@/components/pricing";
 import { creditBenefits, features, testimonials } from "@/lib/data";
+import { checkUser } from "@/lib/checkUser";
 
-export default function Home() {
+export default async function Home() {
+  await checkUser();
   return (
     <div className="bg-background dark:bg-background-dark min-h-screen text-gray-900 dark:text-gray-100">
       {/* Hero Section */}
