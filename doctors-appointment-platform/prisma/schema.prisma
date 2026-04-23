@@ -8,28 +8,29 @@ datasource db {
 }
 
 model appointment {
-  id                               String             @id
-  patientId                        String
-  doctorId                         String
-  startTime                        DateTime
-  endTime                          DateTime
-  status                           appointment_status @default(SCHEDULED)
-  notes                            String?            @db.Text
-  patientDescription               String?            @db.Text
-  videoSessionId                   String?
-  videoSessionToken                String?            @db.Text
-  createdAt                        DateTime           @default(now())
-  updatedAt                        DateTime
-  user_appointment_doctorIdTouser  user               @relation("appointment_doctorIdTouser", fields: [doctorId], references: [id], map: "Appointment_doctorId_fkey")
-  user_appointment_patientIdTouser user               @relation("appointment_patientIdTouser", fields: [patientId], references: [id], map: "Appointment_patientId_fkey")
+  id                 String   @id @default(cuid())
+  patientId          String
+  doctorId           String
+  startTime          DateTime
+  endTime            DateTime
+  status             appointment_status @default(SCHEDULED)
+  notes              String? @db.Text
+  patientDescription String? @db.Text
+  videoSessionId     String?
+  videoSessionToken  String? @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  @@index([doctorId, startTime], map: "Appointment_doctorId_startTime_idx")
-  @@index([patientId], map: "Appointment_patientId_fkey")
-  @@index([status, startTime], map: "Appointment_status_startTime_idx")
+  doctor  user @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  patient user @relation("PatientAppointments", fields: [patientId], references: [id])
+
+  @@index([doctorId, startTime])
+  @@index([patientId])
+  @@index([status, startTime])
 }
 
 model availability {
-  id        String              @id
+  id        String              @id @default(cuid())
   doctorId  String
   startTime DateTime
   endTime   DateTime
@@ -40,7 +41,7 @@ model availability {
 }
 
 model credittransaction {
-  id        String                 @id
+  id        String   @id @default(cuid()) 
   userId    String
   amount    Int
   type      credittransaction_type
@@ -52,7 +53,7 @@ model credittransaction {
 }
 
 model payout {
-  id          String        @id
+  id          String        @id @default(cuid())
   doctorId    String
   amount      Float
   credits     Int
@@ -61,35 +62,41 @@ model payout {
   paypalEmail String
   status      payout_status @default(PROCESSING)
   createdAt   DateTime      @default(now())
-  updatedAt   DateTime
+   updatedAt  DateTime      @updatedAt
   processedAt DateTime?
   processedBy String?
-  user        user          @relation(fields: [doctorId], references: [id], onDelete: Cascade, map: "Payout_doctorId_fkey")
+
+  doctor user @relation(fields: [doctorId], references: [id], onDelete: Cascade, map: "Payout_doctorId_fkey")
 
   @@index([doctorId, status], map: "Payout_doctorId_status_idx")
   @@index([status, createdAt], map: "Payout_status_createdAt_idx")
 }
+ 
 
 model user {
-  id                                      String                   @id
-  clerkUserId                             String                   @unique(map: "User_clerkUserId_key")
-  email                                   String                   @unique(map: "User_email_key")
-  name                                    String?
-  imageUrl                                String?
-  role                                    user_role                @default(UNASSIGNED)
-  createdAt                               DateTime                 @default(now())
-  updatedAt                               DateTime
-  credits                                 Int                      @default(2)
-  specialty                               String?
-  experience                              Int?
-  credentialUrl                           String?
-  description                             String?                  @db.Text
-  verificationStatus                      user_verificationStatus? @default(PENDING)
-  appointment_appointment_doctorIdTouser  appointment[]            @relation("appointment_doctorIdTouser")
-  appointment_appointment_patientIdTouser appointment[]            @relation("appointment_patientIdTouser")
-  availability                            availability[]
-  credittransaction                       credittransaction[]
-  payout                                  payout[]
+  id              String   @id @default(cuid())
+  clerkUserId     String   @unique
+  email           String   @unique
+  name            String?
+  imageUrl        String?
+  role            user_role @default(UNASSIGNED)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  credits         Int      @default(2)
+
+  specialty       String?
+  experience      Int?
+  credentialUrl   String?
+  description     String? @db.Text
+  verificationStatus user_verificationStatus? @default(PENDING)
+
+  // ✅ CLEAN RELATIONS
+  doctorAppointments  appointment[] @relation("DoctorAppointments")
+  patientAppointments appointment[] @relation("PatientAppointments")
+
+  availability        availability[]
+  credittransaction   credittransaction[]
+  payout              payout[]
 }
 
 enum credittransaction_type {
